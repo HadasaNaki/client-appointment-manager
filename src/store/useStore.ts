@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export interface Client {
   id: string;
@@ -39,14 +41,16 @@ export interface MaaserState {
 
 const generateId = () => Math.random().toString(36).substring(2, 9);
 
-export const useStore = create<MaaserState>((set) => ({
-  clients: [],
-  appointments: [],
-  accumulatedMaaserIncome: 0,
-  accumulatedMaaserExpenses: 0,
+export const useStore = create<MaaserState>()(
+  persist(
+    (set) => ({
+      clients: [],
+      appointments: [],
+      accumulatedMaaserIncome: 0,
+      accumulatedMaaserExpenses: 0,
 
-  actions: {
-    addClient: (client) => {
+      actions: {
+        addClient: (client) => {
       const id = generateId();
       set((state) => ({
         clients: [...state.clients, { ...client, id }],
@@ -105,4 +109,16 @@ export const useStore = create<MaaserState>((set) => ({
         accumulatedMaaserExpenses: 0,
       }),
   },
-}));
+}),
+    {
+      name: 'mahasrot-storage',
+      storage: createJSONStorage(() => AsyncStorage),
+      partialize: (state) => ({
+        clients: state.clients,
+        appointments: state.appointments,
+        accumulatedMaaserIncome: state.accumulatedMaaserIncome,
+        accumulatedMaaserExpenses: state.accumulatedMaaserExpenses,
+      }),
+    }
+  )
+);
